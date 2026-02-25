@@ -1,0 +1,3705 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Свои · подтверждение по ссылке</title>
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    
+    <style>
+        /* Все стили остаются такими же как в предыдущем коде */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+        }
+        
+        body {
+            background: #edeef0;
+            min-height: 100vh;
+        }
+        
+        .header {
+            background: #4a76a8;
+            background: linear-gradient(to bottom, #5d8cbb, #3a6a9e);
+            height: 48px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+        }
+        
+        .header-title {
+            color: white;
+            font-size: 1.4rem;
+            font-weight: bold;
+            text-shadow: 1px 1px 1px rgba(0,0,0,0.3);
+        }
+        
+        .header-search {
+            display: flex;
+            gap: 0.5rem;
+            flex: 1;
+            max-width: 400px;
+            margin: 0 2rem;
+        }
+        
+        .header-search input {
+            flex: 1;
+            padding: 0.5rem 1rem;
+            border: 1px solid #2a4e76;
+            border-radius: 20px;
+            background: white;
+            outline: none;
+        }
+        
+        .header-search button {
+            background: #2a4e76;
+            color: white;
+            border: none;
+            padding: 0.5rem 1.5rem;
+            border-radius: 20px;
+            cursor: pointer;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 48px auto 0;
+            display: flex;
+            min-height: calc(100vh - 48px);
+        }
+        
+        .sidebar {
+            width: 260px;
+            background: white;
+            border-right: 1px solid #d0d9e0;
+            position: fixed;
+            top: 48px;
+            bottom: 0;
+            overflow-y: auto;
+        }
+        
+        .profile-mini {
+            padding: 1.5rem 1rem;
+            text-align: center;
+            border-bottom: 1px solid #e7edf3;
+        }
+        
+        .avatar {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 0.8rem;
+            border: 2px solid #4a76a8;
+            border-radius: 50%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            cursor: pointer;
+        }
+        
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .avatar span {
+            font-size: 2rem;
+            font-weight: bold;
+            color: black;
+        }
+        
+        .name {
+            font-weight: bold;
+            color: #2a4e76;
+            font-size: 1.1rem;
+        }
+        
+        .handle {
+            color: #6f7d8c;
+            font-size: 0.85rem;
+            margin-top: 0.2rem;
+        }
+        
+        .menu {
+            list-style: none;
+            padding: 0.5rem 0;
+        }
+        
+        .menu-item {
+            padding: 0.8rem 1.2rem;
+            cursor: pointer;
+            color: #2a4e76;
+            border-left: 3px solid transparent;
+            text-transform: none;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .menu-item:hover {
+            background: #f0f5fa;
+        }
+        
+        .menu-item.active {
+            background: #e1ebf7;
+            border-left-color: #4a76a8;
+            font-weight: bold;
+        }
+        
+        .badge {
+            background: #f44336;
+            color: white;
+            border-radius: 12px;
+            padding: 0.2rem 0.6rem;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+        
+        .content {
+            flex: 1;
+            margin-left: 260px;
+            padding: 1.5rem;
+        }
+        
+        .content-card {
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #d0d9e0;
+            padding: 1.5rem;
+            min-height: 500px;
+        }
+        
+        .content-header {
+            font-size: 1.3rem;
+            color: #2a4e76;
+            font-weight: bold;
+            padding-bottom: 0.8rem;
+            border-bottom: 1px solid #e7edf3;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .section {
+            display: none;
+        }
+        
+        .section.active {
+            display: block;
+        }
+        
+        .settings-btn {
+            background: #4a76a8;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        
+        .danger-btn {
+            background: #a64242;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        
+        .profile-info {
+            display: flex;
+            gap: 2rem;
+            align-items: flex-start;
+            margin-bottom: 2rem;
+        }
+        
+        .profile-avatar {
+            width: 150px;
+            height: 150px;
+            border: 3px solid #4a76a8;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            border-radius: 50%;
+        }
+        
+        .profile-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .profile-avatar span {
+            font-size: 4rem;
+            font-weight: bold;
+            color: black;
+        }
+        
+        .profile-details {
+            flex: 1;
+        }
+        
+        .profile-details h2 {
+            font-size: 2rem;
+            color: #2a4e76;
+            margin-bottom: 0.5rem;
+        }
+        
+        .profile-id {
+            color: #6f7d8c;
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+        }
+        
+        .profile-bio {
+            background: #f5f7f8;
+            border: 1px solid #d0d9e0;
+            border-radius: 8px;
+            padding: 1rem;
+            margin: 1rem 0;
+            color: #2a4e76;
+        }
+        
+        .profile-bio.empty {
+            color: #6f7d8c;
+            font-style: italic;
+        }
+        
+        .profile-bio-title {
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            color: #2a4e76;
+        }
+        
+        .profile-actions {
+            margin: 1rem 0;
+        }
+        
+        .profile-actions button {
+            background: #4a76a8;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            margin-right: 0.5rem;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        
+        .profile-actions button.danger {
+            background: #a64242;
+        }
+        
+        .profile-actions button.success {
+            background: #4caf50;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 2rem;
+            margin-top: 1rem;
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #2a4e76;
+        }
+        
+        .stat-label {
+            color: #6f7d8c;
+            font-size: 0.85rem;
+        }
+        
+        .profile-posts {
+            margin-top: 2rem;
+            border-top: 1px solid #e7edf3;
+            padding-top: 1.5rem;
+        }
+        
+        .profile-posts h3 {
+            color: #2a4e76;
+            margin-bottom: 1rem;
+        }
+        
+        .profile-post {
+            display: flex;
+            gap: 1rem;
+            padding: 1rem 0;
+            border-bottom: 1px solid #e7edf3;
+        }
+        
+        .profile-post-avatar {
+            width: 40px;
+            height: 40px;
+            border: 2px solid #4a76a8;
+            border-radius: 50%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            cursor: pointer;
+        }
+        
+        .profile-post-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .profile-post-avatar span {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: black;
+        }
+        
+        .profile-post-content {
+            flex: 1;
+        }
+        
+        .profile-post-header {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.3rem;
+        }
+        
+        .profile-post-author {
+            font-weight: bold;
+            color: #2a4e76;
+            cursor: pointer;
+        }
+        
+        .profile-post-date {
+            color: #6f7d8c;
+            font-size: 0.85rem;
+        }
+        
+        .profile-post-text {
+            color: #000000;
+            line-height: 1.4;
+            margin-bottom: 0.5rem;
+        }
+        
+        .profile-post-image {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+            margin-top: 0.5rem;
+        }
+        
+        .profile-post-image img {
+            width: 100%;
+            height: auto;
+            max-height: 300px;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+        
+        .post-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 0.5rem;
+        }
+        
+        .like-btn {
+            background: none;
+            border: none;
+            color: #6f7d8c;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            font-size: 0.9rem;
+        }
+        
+        .like-btn.liked {
+            color: #f44336;
+        }
+        
+        .comment-btn {
+            background: none;
+            border: none;
+            color: #6f7d8c;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            font-size: 0.9rem;
+        }
+        
+        .friend-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid #e7edf3;
+        }
+        
+        .friend-tab {
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            color: #6f7d8c;
+        }
+        
+        .friend-tab.active {
+            color: #4a76a8;
+            font-weight: bold;
+            border-bottom: 2px solid #4a76a8;
+        }
+        
+        .friend-card {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            border-bottom: 1px solid #e7edf3;
+            cursor: pointer;
+        }
+        
+        .friend-card:hover {
+            background: #f5f7f8;
+        }
+        
+        .friend-card-avatar {
+            width: 50px;
+            height: 50px;
+            border: 2px solid #4a76a8;
+            border-radius: 50%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+        }
+        
+        .friend-card-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .friend-card-avatar span {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: black;
+        }
+        
+        .friend-card-info {
+            flex: 1;
+        }
+        
+        .friend-card-name {
+            font-weight: bold;
+            color: #2a4e76;
+        }
+        
+        .friend-card-handle {
+            color: #6f7d8c;
+            font-size: 0.85rem;
+        }
+        
+        .friend-card-actions button {
+            background: #4a76a8;
+            color: white;
+            border: none;
+            padding: 0.3rem 1rem;
+            border-radius: 4px;
+            margin-left: 0.5rem;
+            cursor: pointer;
+        }
+        
+        .friend-card-actions button.danger {
+            background: #a64242;
+        }
+        
+        .friend-card-actions button.success {
+            background: #4caf50;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            padding: 2rem;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+        }
+        
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #6f7d8c;
+            background: none;
+            border: none;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+        
+        .modal-close:hover {
+            background: #e7edf3;
+        }
+        
+        .modal-content h3 {
+            color: #2a4e76;
+            margin-bottom: 1.5rem;
+            padding-right: 30px;
+        }
+        
+        .modal-field {
+            margin-bottom: 1.5rem;
+        }
+        
+        .modal-field label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #2a4e76;
+            font-weight: bold;
+        }
+        
+        .modal-field input {
+            width: 100%;
+            padding: 0.7rem;
+            border: 1px solid #b3c1cf;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        
+        .modal-field textarea {
+            width: 100%;
+            padding: 0.7rem;
+            border: 1px solid #b3c1cf;
+            border-radius: 4px;
+            resize: vertical;
+            min-height: 100px;
+        }
+        
+        .modal-field select {
+            width: 100%;
+            padding: 0.7rem;
+            border: 1px solid #b3c1cf;
+            border-radius: 4px;
+        }
+        
+        .modal-field input[type="file"] {
+            padding: 0.3rem;
+        }
+        
+        .avatar-preview {
+            width: 150px;
+            height: 150px;
+            border: 2px solid #4a76a8;
+            margin: 0.5rem 0;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            border-radius: 50%;
+        }
+        
+        .avatar-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .avatar-preview span {
+            font-size: 3rem;
+            font-weight: bold;
+            color: black;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+            margin-top: 2rem;
+        }
+        
+        .modal-buttons button {
+            padding: 0.7rem 1.5rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .modal-save {
+            background: #4a76a8;
+            color: white;
+        }
+        
+        .modal-cancel {
+            background: #e7edf3;
+            color: #2a4e76;
+        }
+        
+        /* Стили для уведомления о подтверждении */
+        .verification-notice {
+            background: #e3f2fd;
+            border: 1px solid #90caf9;
+            color: #1976d2;
+            padding: 1rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+            text-align: center;
+        }
+        
+        .notification-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            border-bottom: 1px solid #e7edf3;
+        }
+        
+        .notification-item.unread {
+            background: #e1ebf7;
+        }
+        
+        .notification-content {
+            flex: 1;
+        }
+        
+        .notification-time {
+            font-size: 0.8rem;
+            color: #6f7d8c;
+            margin-top: 0.3rem;
+        }
+        
+        .notification-clear-btn {
+            background: #4a76a8;
+            color: white;
+            border: none;
+            padding: 0.3rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: 0.5rem;
+        }
+        
+        .group-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            border-bottom: 1px solid #e7edf3;
+            cursor: pointer;
+        }
+        
+        .group-item:hover {
+            background: #f5f7f8;
+        }
+        
+        .group-avatar {
+            width: 50px;
+            height: 50px;
+            background: #4a76a8;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        
+        .group-info {
+            flex: 1;
+        }
+        
+        .group-name {
+            font-weight: bold;
+            color: #2a4e76;
+        }
+        
+        .group-members {
+            font-size: 0.85rem;
+            color: #6f7d8c;
+        }
+        
+        .group-member-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.5rem;
+            border-bottom: 1px solid #e7edf3;
+        }
+        
+        .group-member-name {
+            flex: 1;
+        }
+        
+        .admin-badge {
+            background: #ffd700;
+            color: #2a4e76;
+            font-size: 0.7rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+        }
+        
+        .chats-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .chat-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.8rem;
+            border-bottom: 1px solid #e7edf3;
+            cursor: pointer;
+        }
+        
+        .chat-item:hover {
+            background: #f0f5fa;
+        }
+        
+        .chat-item.selected {
+            background: #e1ebf7;
+        }
+        
+        .chat-avatar {
+            width: 50px;
+            height: 50px;
+            border: 2px solid #4a76a8;
+            border-radius: 50%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+        }
+        
+        .chat-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .chat-avatar span {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: black;
+        }
+        
+        .chat-info {
+            flex: 1;
+        }
+        
+        .chat-name {
+            font-weight: bold;
+            color: #2a4e76;
+        }
+        
+        .chat-last {
+            color: #6f7d8c;
+            font-size: 0.85rem;
+        }
+        
+        .messages {
+            background: #f5f7f8;
+            border: 1px solid #d0d9e0;
+            border-radius: 4px;
+            padding: 1rem;
+            height: 300px;
+            overflow-y: auto;
+            margin: 1rem 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .message {
+            max-width: 70%;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            margin-bottom: 0.5rem;
+        }
+        
+        .message.incoming {
+            background: white;
+            border: 1px solid #d0d9e0;
+            align-self: flex-start;
+        }
+        
+        .message.outgoing {
+            background: #e1ebf7;
+            border: 1px solid #b3c1cf;
+            margin-left: auto;
+        }
+        
+        .message-image {
+            max-width: 200px;
+            max-height: 200px;
+            border-radius: 8px;
+            margin-top: 0.5rem;
+        }
+        
+        .message-image img {
+            width: 100%;
+            height: auto;
+            max-height: 200px;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+        
+        .message-time {
+            font-size: 0.7rem;
+            color: #6f7d8c;
+            margin-top: 0.2rem;
+            text-align: right;
+        }
+        
+        .chat-input {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+        
+        .chat-input input {
+            flex: 1;
+            padding: 0.7rem;
+            border: 1px solid #b3c1cf;
+            border-radius: 4px;
+        }
+        
+        .chat-input button {
+            background: #4a76a8;
+            color: white;
+            border: none;
+            padding: 0 1.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .chat-image-btn {
+            background: #4a76a8;
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+        
+        .post-form {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .post-avatar {
+            width: 50px;
+            height: 50px;
+            border: 2px solid #4a76a8;
+            border-radius: 50%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            cursor: pointer;
+        }
+        
+        .post-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .post-avatar span {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: black;
+        }
+        
+        .post-input {
+            flex: 1;
+        }
+        
+        .post-input textarea {
+            width: 100%;
+            padding: 0.7rem;
+            border: 1px solid #b3c1cf;
+            border-radius: 4px;
+            resize: none;
+        }
+        
+        .post-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 0.5rem;
+        }
+        
+        .post-counter {
+            color: #6f7d8c;
+            font-size: 0.85rem;
+        }
+        
+        .post-submit {
+            background: #4a76a8;
+            color: white;
+            border: none;
+            padding: 0.5rem 1.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .post-image-btn {
+            background: #4a76a8;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 0.5rem;
+        }
+        
+        .post-image-preview {
+            max-width: 100px;
+            max-height: 100px;
+            margin-top: 0.5rem;
+            border-radius: 4px;
+        }
+        
+        .post-image-preview img {
+            width: 100%;
+            height: auto;
+            max-height: 100px;
+            object-fit: contain;
+        }
+        
+        .post-item {
+            display: flex;
+            gap: 1rem;
+            padding: 1rem 0;
+            border-bottom: 1px solid #e7edf3;
+        }
+        
+        .post-author {
+            font-weight: bold;
+            color: #2a4e76;
+            cursor: pointer;
+        }
+        
+        .post-date {
+            color: #6f7d8c;
+            font-size: 0.85rem;
+            margin-left: 0.5rem;
+        }
+        
+        .post-text {
+            margin-top: 0.5rem;
+            color: #000000;
+        }
+        
+        .post-image {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+            margin-top: 0.5rem;
+        }
+        
+        .post-image img {
+            width: 100%;
+            height: auto;
+            max-height: 300px;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+        
+        .comments-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1100;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .comments-modal.active {
+            display: flex;
+        }
+        
+        .comments-content {
+            background: white;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            height: 80vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .comments-header {
+            padding: 1rem;
+            border-bottom: 1px solid #e7edf3;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .comments-header h3 {
+            color: #2a4e76;
+        }
+        
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #6f7d8c;
+        }
+        
+        .comments-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+        
+        .comment-item {
+            display: flex;
+            gap: 0.8rem;
+            padding: 0.8rem;
+            border-bottom: 1px solid #e7edf3;
+            cursor: pointer;
+        }
+        
+        .comment-item:hover {
+            background: #f5f7f8;
+        }
+        
+        .comment-avatar {
+            width: 35px;
+            height: 35px;
+            border: 2px solid #4a76a8;
+            border-radius: 50%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+        }
+        
+        .comment-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .comment-avatar span {
+            font-size: 1rem;
+            font-weight: bold;
+            color: black;
+        }
+        
+        .comment-content {
+            flex: 1;
+        }
+        
+        .comment-author {
+            font-weight: bold;
+            color: #2a4e76;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+        
+        .comment-text {
+            margin-top: 0.2rem;
+            font-size: 0.95rem;
+            color: #000000;
+        }
+        
+        .comment-image {
+            max-width: 150px;
+            max-height: 150px;
+            border-radius: 8px;
+            margin-top: 0.5rem;
+        }
+        
+        .comment-image img {
+            width: 100%;
+            height: auto;
+            max-height: 150px;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+        
+        .comment-time {
+            font-size: 0.7rem;
+            color: #6f7d8c;
+            margin-top: 0.2rem;
+        }
+        
+        .comment-input-area {
+            padding: 1rem;
+            border-top: 1px solid #e7edf3;
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .comment-input-area input[type="text"] {
+            flex: 1;
+            padding: 0.7rem;
+            border: 1px solid #b3c1cf;
+            border-radius: 4px;
+        }
+        
+        .comment-image-btn {
+            background: #4a76a8;
+            color: white;
+            border: none;
+            padding: 0 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .comment-send-btn {
+            background: #4a76a8;
+            color: white;
+            border: none;
+            padding: 0 1.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .comment-image-preview {
+            width: 100%;
+            max-width: 100px;
+            max-height: 100px;
+            margin-top: 0.5rem;
+        }
+        
+        .comment-image-preview img {
+            width: 100%;
+            height: auto;
+            max-height: 100px;
+            object-fit: contain;
+            border-radius: 4px;
+        }
+        
+        .logout {
+            margin-top: 2rem;
+            padding: 1rem 1.2rem;
+            border-top: 1px solid #e7edf3;
+        }
+        
+        .logout button {
+            background: #a64242;
+            color: white;
+            border: none;
+            padding: 0.7rem;
+            border-radius: 4px;
+            width: 100%;
+            cursor: pointer;
+        }
+        
+        .auth-wrapper {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #edeef0;
+        }
+        
+        .auth-container {
+            width: 100%;
+            max-width: 400px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .auth-header {
+            background: #4a76a8;
+            background: linear-gradient(to bottom, #5d8cbb, #3a6a9e);
+            padding: 2rem;
+            text-align: center;
+        }
+        
+        .auth-header h1 {
+            color: white;
+            font-size: 2rem;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+        
+        .auth-header p {
+            color: #c3d9f0;
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+        }
+        
+        .auth-tabs {
+            display: flex;
+            border-bottom: 1px solid #e7edf3;
+        }
+        
+        .auth-tab {
+            flex: 1;
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            color: #6f7d8c;
+            background: #f5f7f8;
+        }
+        
+        .auth-tab.active {
+            color: #4a76a8;
+            background: white;
+            font-weight: bold;
+            border-bottom: 2px solid #4a76a8;
+        }
+        
+        .auth-form {
+            padding: 2rem;
+            display: none;
+        }
+        
+        .auth-form.active {
+            display: block;
+        }
+        
+        .field {
+            margin-bottom: 1rem;
+        }
+        
+        .field input {
+            width: 100%;
+            padding: 0.8rem;
+            border: 1px solid #b3c1cf;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        
+        .name-fields {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .name-fields .field {
+            flex: 1;
+        }
+        
+        .auth-btn {
+            width: 100%;
+            padding: 0.8rem;
+            background: #4a76a8;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 1rem;
+        }
+        
+        .error-banner {
+            background: #fae1e1;
+            border: 1px solid #e1b9b9;
+            color: #a64242;
+            padding: 0.8rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            display: none;
+        }
+        
+        .success-banner {
+            background: #e1f5e1;
+            border: 1px solid #b9d9b9;
+            color: #2e7d32;
+            padding: 0.8rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            display: none;
+        }
+        
+        .info-banner {
+            background: #e3f2fd;
+            border: 1px solid #90caf9;
+            color: #1976d2;
+            padding: 0.8rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            display: none;
+        }
+        
+        .loading-indicator {
+            text-align: center;
+            padding: 2rem;
+            color: #6f7d8c;
+            font-style: italic;
+        }
+        
+        .loading-indicator::after {
+            content: "...";
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+        
+        @keyframes dots {
+            0%, 20% { content: ""; }
+            40% { content: "."; }
+            60% { content: ".."; }
+            80%, 100% { content: "..."; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header" id="header" style="display: none;">
+        <div class="header-title">Свои</div>
+        <div class="header-search">
+            <input type="text" id="search-handle" placeholder="Введите ID пользователя...">
+            <button onclick="searchUser()">Найти</button>
+        </div>
+        <div style="width: 100px;"></div>
+    </div>
+
+    <!-- Модальное окно настроек -->
+    <div class="modal" id="settings-modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeSettings()">×</button>
+            <h3>Настройки профиля</h3>
+            
+            <div class="modal-field">
+                <label>Имя</label>
+                <input type="text" id="edit-firstname" placeholder="Имя">
+            </div>
+            
+            <div class="modal-field">
+                <label>Фамилия</label>
+                <input type="text" id="edit-lastname" placeholder="Фамилия">
+            </div>
+            
+            <div class="modal-field">
+                <label>Аватарка</label>
+                <input type="file" id="avatar-upload" accept="image/*">
+                <div class="avatar-preview" id="avatar-preview">
+                    <span>📷</span>
+                </div>
+                <small>Максимум 500 КБ. Фото сохранит свои пропорции.</small>
+            </div>
+            
+            <div class="modal-field">
+                <label>О себе</label>
+                <textarea id="edit-bio" placeholder="Расскажите о себе..." maxlength="200"></textarea>
+                <small>Максимум 200 символов</small>
+            </div>
+            
+            <div class="modal-buttons">
+                <button class="modal-cancel" onclick="closeSettings()">Отмена</button>
+                <button class="modal-save" onclick="saveSettings()">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно уведомлений -->
+    <div class="modal" id="notifications-modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeNotifications()">×</button>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h3 style="color: #2a4e76; margin:0;">Уведомления</h3>
+                <button class="settings-btn" onclick="clearAllNotifications()">Очистить все</button>
+            </div>
+            <div id="notifications-list"></div>
+        </div>
+    </div>
+
+    <!-- Модальное окно создания группы -->
+    <div class="modal" id="create-group-modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeCreateGroup()">×</button>
+            <h3>Создать группу</h3>
+            <div class="modal-field">
+                <label>Название группы</label>
+                <input type="text" id="group-name" placeholder="Введите название">
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-cancel" onclick="closeCreateGroup()">Отмена</button>
+                <button class="modal-save" onclick="createGroup()">Создать</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно управления группой -->
+    <div class="modal" id="group-modal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeGroupModal()">×</button>
+            <div id="group-management"></div>
+        </div>
+    </div>
+
+    <!-- Модальное окно комментариев -->
+    <div class="comments-modal" id="comments-modal">
+        <div class="comments-content">
+            <div class="comments-header">
+                <h3>Комментарии</h3>
+                <button class="close-btn" onclick="closeComments()">×</button>
+            </div>
+            <div class="comments-list" id="comments-list"></div>
+            <div class="comment-input-area">
+                <input type="text" id="comment-text" placeholder="Написать комментарий...">
+                <input type="file" id="comment-image" accept="image/*" style="display: none;">
+                <button class="comment-image-btn" onclick="document.getElementById('comment-image').click()">📷</button>
+                <button class="comment-send-btn" onclick="sendComment()">Отправить</button>
+                <div id="comment-image-preview" class="comment-image-preview"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="auth-wrapper" class="auth-wrapper">
+        <div class="auth-container">
+            <div class="auth-header">
+                <h1>Свои</h1>
+                <p>Социальная сеть для своих</p>
+            </div>
+            
+            <div class="auth-tabs">
+                <div class="auth-tab active" data-auth="login">Вход</div>
+                <div class="auth-tab" data-auth="register">Регистрация</div>
+            </div>
+            
+            <!-- Форма входа -->
+            <div class="auth-form active" id="login-form">
+                <div class="error-banner" id="login-error"></div>
+                <div class="field">
+                    <input type="email" id="login-email" placeholder="Email">
+                </div>
+                <div class="field">
+                    <input type="password" id="login-password" placeholder="Пароль">
+                </div>
+                <button class="auth-btn" id="login-btn">Войти</button>
+            </div>
+            
+            <!-- Форма регистрации с именем и фамилией -->
+            <div class="auth-form" id="register-form">
+                <div class="error-banner" id="register-error"></div>
+                <div class="success-banner" id="register-success"></div>
+                <div class="info-banner" id="register-info"></div>
+                
+                <div class="name-fields">
+                    <div class="field">
+                        <input type="text" id="reg-firstname" placeholder="Имя">
+                    </div>
+                    <div class="field">
+                        <input type="text" id="reg-lastname" placeholder="Фамилия">
+                    </div>
+                </div>
+                
+                <div class="field">
+                    <input type="text" id="reg-handle" placeholder="ID (уникальный)">
+                </div>
+                <div class="field">
+                    <input type="email" id="reg-email" placeholder="Email">
+                </div>
+                <div class="field">
+                    <input type="password" id="reg-password" placeholder="Пароль (минимум 6 символов)">
+                </div>
+                <button class="auth-btn" id="register-btn">Зарегистрироваться</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container" id="app-container" style="display: none;">
+        <div class="sidebar">
+            <div class="profile-mini">
+                <div class="avatar" id="mini-avatar" onclick="showMyProfile()">
+                    <span>А</span>
+                </div>
+                <div class="name" id="mini-name">Загрузка...</div>
+                <div class="handle" id="mini-handle">@...</div>
+            </div>
+            
+            <ul class="menu">
+                <li class="menu-item active" data-section="profile">
+                    Профиль
+                </li>
+                <li class="menu-item" data-section="chats">
+                    Чаты
+                </li>
+                <li class="menu-item" data-section="groups">
+                    Группы
+                </li>
+                <li class="menu-item" data-section="posts">
+                    Посты
+                </li>
+                <li class="menu-item" data-section="friends">
+                    Друзья
+                    <span class="badge" id="friend-requests-badge" style="display: none;">0</span>
+                </li>
+            </ul>
+            
+            <div class="notifications" style="padding: 1rem 1.2rem;">
+                <button style="background: #4a76a8; color: white; border: none; padding: 0.5rem 1rem; border-radius: 4px; width: 100%; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem;" onclick="openNotifications()">
+                    🔔 Уведомления
+                    <span class="badge" id="notifications-badge" style="display: none;">0</span>
+                </button>
+            </div>
+            
+            <div class="logout">
+                <button id="logout-btn">Выйти</button>
+            </div>
+        </div>
+        
+        <div class="content">
+            <div class="content-card">
+                <!-- Профиль -->
+                <div class="section active" id="profile-section">
+                    <div class="content-header" id="profile-header">
+                        Профиль
+                    </div>
+                    <div id="profile-content"></div>
+                </div>
+                
+                <!-- Чаты -->
+                <div class="section" id="chats-section">
+                    <div class="content-header" id="chat-header">
+                        <span id="chat-title">Чаты</span>
+                        <button class="settings-btn" id="group-manage-btn" style="display: none;" onclick="showGroupMembers()">Управление участниками</button>
+                    </div>
+                    <div class="chats-list" id="chats-list"></div>
+                    <div class="messages" id="messages-box"></div>
+                    <div class="chat-input">
+                        <input type="text" id="chat-message" placeholder="Введите сообщение...">
+                        <input type="file" id="chat-image" accept="image/*" style="display: none;">
+                        <button class="chat-image-btn" onclick="document.getElementById('chat-image').click()">📷</button>
+                        <button class="chat-image-btn" id="send-message">➤</button>
+                    </div>
+                </div>
+                
+                <!-- Группы -->
+                <div class="section" id="groups-section">
+                    <div class="content-header">
+                        Группы
+                        <button class="settings-btn" onclick="openCreateGroup()">Создать группу</button>
+                    </div>
+                    <div id="groups-list"></div>
+                </div>
+                
+                <!-- Посты -->
+                <div class="section" id="posts-section">
+                    <div class="content-header">Посты</div>
+                    <div class="post-form">
+                        <div class="post-avatar" id="post-avatar" onclick="showMyProfile()">
+                            <span>А</span>
+                        </div>
+                        <div class="post-input">
+                            <textarea id="new-post" placeholder="Что нового?" rows="3" maxlength="240"></textarea>
+                            <div class="post-footer">
+                                <div>
+                                    <input type="file" id="post-image" accept="image/*" style="display: none;">
+                                    <button class="post-image-btn" onclick="document.getElementById('post-image').click()">📷 Добавить фото</button>
+                                    <span class="post-counter" id="post-counter">0/240</span>
+                                </div>
+                                <button class="post-submit" id="publish-post">Опубликовать</button>
+                            </div>
+                            <div id="post-image-preview" class="post-image-preview"></div>
+                        </div>
+                    </div>
+                    <div id="posts-list"></div>
+                </div>
+                
+                <!-- Друзья -->
+                <div class="section" id="friends-section">
+                    <div class="content-header">
+                        Друзья
+                    </div>
+                    
+                    <div class="friend-tabs">
+                        <div class="friend-tab active" data-friend-tab="my">Мои друзья</div>
+                        <div class="friend-tab" data-friend-tab="incoming">Входящие</div>
+                        <div class="friend-tab" data-friend-tab="outgoing">Исходящие</div>
+                    </div>
+                    
+                    <div id="friends-content"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Firebase конфиг - ЗАМЕНИТЕ НА СВОЙ!
+        const firebaseConfig = {
+  apiKey: "AIzaSyCk-EwDbimdi3sIXXl32ti35d55B_HSd4U",
+  authDomain: "teksocial-76951.firebaseapp.com",
+  projectId: "teksocial-76951",
+  storageBucket: "teksocial-76951.firebasestorage.app",
+  messagingSenderId: "636184076897",
+  appId: "1:636184076897:web:db57a79bf0e33cd81fc020",
+  measurementId: "G-GYPTG3PZG9"
+};
+
+        // Инициализация Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+
+        // Глобальные переменные
+        let currentUser = null;
+        let myFriends = [];
+        let myGroups = [];
+        let selectedChatFriend = null;
+        let selectedGroup = null;
+        let selectedGroupData = null;
+        let currentPostId = null;
+        let selectedAvatarFile = null;
+        let selectedPostImage = null;
+        let selectedChatImage = null;
+        let selectedCommentImage = null;
+        let pendingEmail = null;
+        
+        // Для уведомлений
+        let notificationsUnsubscribe = null;
+        let friendRequestsUnsubscribe = null;
+        let messagesUnsubscribe = null;
+        let groupMessagesUnsubscribe = null;
+
+        // Элементы
+        const authWrapper = document.getElementById('auth-wrapper');
+        const appContainer = document.getElementById('app-container');
+        const header = document.getElementById('header');
+        const settingsModal = document.getElementById('settings-modal');
+        const notificationsModal = document.getElementById('notifications-modal');
+        const createGroupModal = document.getElementById('create-group-modal');
+        const groupModal = document.getElementById('group-modal');
+        const commentsModal = document.getElementById('comments-modal');
+        const chatsList = document.getElementById('chats-list');
+        const messagesBox = document.getElementById('messages-box');
+        const sendMessageBtn = document.getElementById('send-message');
+        const chatInput = document.getElementById('chat-message');
+        const chatTitle = document.getElementById('chat-title');
+        const groupManageBtn = document.getElementById('group-manage-btn');
+
+        // Проверяем, не является ли текущая страница результатом перехода по ссылке подтверждения
+        function checkForEmailVerification() {
+            const url = new URL(window.location.href);
+            const mode = url.searchParams.get('mode');
+            const oobCode = url.searchParams.get('oobCode');
+            const apiKey = url.searchParams.get('apiKey');
+            
+            if (mode === 'verifyEmail' && oobCode) {
+                // Показываем уведомление о подтверждении
+                const infoEl = document.getElementById('register-info');
+                infoEl.style.display = 'block';
+                infoEl.innerHTML = '✅ Подтверждение email... Пожалуйста, подождите.';
+                
+                // Применяем код подтверждения
+                auth.applyActionCode(oobCode).then(() => {
+                    infoEl.innerHTML = '✅ Email успешно подтвержден! Теперь вы можете войти.';
+                    
+                    // Если пользователь уже вошел, обновляем его статус
+                    if (auth.currentUser) {
+                        auth.currentUser.reload().then(() => {
+                            if (auth.currentUser.emailVerified) {
+                                db.collection('users').doc(auth.currentUser.uid).update({
+                                    emailVerified: true
+                                });
+                            }
+                        });
+                    }
+                    
+                    // Через 3 секунды убираем сообщение
+                    setTimeout(() => {
+                        infoEl.style.display = 'none';
+                    }, 3000);
+                    
+                }).catch((error) => {
+                    infoEl.innerHTML = '❌ Ошибка подтверждения: ' + error.message;
+                });
+            }
+        }
+
+        // Вызываем проверку при загрузке страницы
+        window.addEventListener('load', checkForEmailVerification);
+
+        // Переключение табов авторизации
+        document.querySelectorAll('.auth-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                
+                const form = this.dataset.auth;
+                document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+                document.getElementById(form + '-form').classList.add('active');
+            });
+        });
+
+        // Переключение табов друзей
+        document.querySelectorAll('.friend-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.friend-tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                loadFriendsTab(this.dataset.friendTab);
+            });
+        });
+
+        // Загрузка аватарки
+        document.getElementById('avatar-upload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            if (file.size > 500 * 1024) {
+                alert('Файл слишком большой. Максимум 500 КБ');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const preview = document.getElementById('avatar-preview');
+                preview.innerHTML = `<img src="${event.target.result}" alt="preview">`;
+                selectedAvatarFile = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // Загрузка фото для поста
+        document.getElementById('post-image').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            if (file.size > 1024 * 1024) {
+                alert('Файл слишком большой. Максимум 1 МБ');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const preview = document.getElementById('post-image-preview');
+                preview.innerHTML = `<img src="${event.target.result}" alt="preview">`;
+                selectedPostImage = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // Загрузка фото для чата
+        document.getElementById('chat-image').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            if (file.size > 1024 * 1024) {
+                alert('Файл слишком большой. Максимум 1 МБ');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                selectedChatImage = event.target.result;
+                sendChatImage();
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // Загрузка фото для комментария
+        document.getElementById('comment-image').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            if (file.size > 1024 * 1024) {
+                alert('Файл слишком большой. Максимум 1 МБ');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const preview = document.getElementById('comment-image-preview');
+                preview.innerHTML = `<img src="${event.target.result}" alt="preview">`;
+                selectedCommentImage = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // РЕГИСТРАЦИЯ С ОТПРАВКОЙ ПИСЬМА СО ССЫЛКОЙ
+        document.getElementById('register-btn').addEventListener('click', async () => {
+            const firstName = document.getElementById('reg-firstname').value.trim();
+            const lastName = document.getElementById('reg-lastname').value.trim();
+            const handle = document.getElementById('reg-handle').value.trim().toLowerCase();
+            const email = document.getElementById('reg-email').value.trim();
+            const password = document.getElementById('reg-password').value;
+
+            if (!firstName || !lastName || !handle || !email || !password) {
+                showError('register-error', 'Заполните все поля');
+                return;
+            }
+
+            if (password.length < 6) {
+                showError('register-error', 'Пароль минимум 6 символов');
+                return;
+            }
+
+            try {
+                const handleQuery = await db.collection('users').where('handle', '==', handle).get();
+                if (!handleQuery.empty) {
+                    showError('register-error', 'Этот ID уже занят');
+                    return;
+                }
+
+                // Создаем пользователя
+                const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+                const user = userCredential.user;
+                
+                // Сохраняем email
+                pendingEmail = email;
+                
+                // Отправляем письмо с подтверждением (Firebase сам отправит ссылку)
+                await user.sendEmailVerification();
+                
+                // Сохраняем данные пользователя
+                const fullName = `${firstName} ${lastName}`;
+                const userData = {
+                    uid: user.uid,
+                    firstName: firstName,
+                    lastName: lastName,
+                    fullName: fullName,
+                    handle: handle,
+                    email: email,
+                    bio: '',
+                    friends: [],
+                    friendRequests: [],
+                    outgoingRequests: [],
+                    groups: [],
+                    avatar: null,
+                    emailVerified: false,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                };
+                
+                await db.collection('users').doc(user.uid).set(userData);
+                
+                // Информируем пользователя
+                const infoEl = document.getElementById('register-info');
+                infoEl.style.display = 'block';
+                infoEl.innerHTML = '✅ Регистрация успешна! Письмо с подтверждением отправлено на вашу почту. Перейдите по ссылке в письме, чтобы активировать аккаунт.';
+                
+                showSuccess('register-success', 'Регистрация успешна! Проверьте почту.');
+                
+                // Выходим из аккаунта, чтобы пользователь не мог войти без подтверждения
+                await auth.signOut();
+                
+            } catch (error) {
+                console.error('Ошибка регистрации:', error);
+                let msg = 'Ошибка регистрации';
+                if (error.code === 'auth/email-already-in-use') msg = 'Email уже используется';
+                if (error.code === 'auth/weak-password') msg = 'Слишком простой пароль';
+                showError('register-error', msg);
+            }
+        });
+
+        // Вход с проверкой подтверждения почты
+        document.getElementById('login-btn').addEventListener('click', async () => {
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+
+            try {
+                const userCredential = await auth.signInWithEmailAndPassword(email, password);
+                const user = userCredential.user;
+                
+                // Проверяем, подтвержден ли email
+                if (!user.emailVerified) {
+                    await auth.signOut();
+                    showError('login-error', 'Email не подтвержден. Перейдите по ссылке в письме.');
+                    return;
+                }
+                
+                // Вход успешен
+            } catch (error) {
+                showError('login-error', 'Неверный email или пароль');
+            }
+        });
+
+        // Выход
+        document.getElementById('logout-btn').addEventListener('click', async () => {
+            await auth.signOut();
+        });
+
+        // Состояние авторизации
+        auth.onAuthStateChanged(async (user) => {
+            if (user) {
+                // Проверяем подтверждение почты при каждом входе
+                if (!user.emailVerified) {
+                    await auth.signOut();
+                    authWrapper.style.display = 'flex';
+                    appContainer.style.display = 'none';
+                    header.style.display = 'none';
+                    showError('login-error', 'Email не подтвержден. Перейдите по ссылке в письме.');
+                    return;
+                }
+                
+                try {
+                    const userDoc = await db.collection('users').doc(user.uid).get();
+                    if (userDoc.exists) {
+                        currentUser = userDoc.data();
+                        currentUser.uid = user.uid;
+                        myFriends = currentUser.friends || [];
+                        myGroups = currentUser.groups || [];
+                        
+                        authWrapper.style.display = 'none';
+                        appContainer.style.display = 'flex';
+                        header.style.display = 'flex';
+                        
+                        updateAllAvatars();
+                        showMyProfile();
+                        loadNotifications();
+                        loadFriendRequests();
+                    }
+                } catch (error) {
+                    console.error('Ошибка загрузки пользователя:', error);
+                }
+            } else {
+                authWrapper.style.display = 'flex';
+                appContainer.style.display = 'none';
+                header.style.display = 'none';
+            }
+        });
+
+        // Поиск пользователя по ID
+        async function searchUser() {
+            const handle = document.getElementById('search-handle').value.trim().toLowerCase();
+            if (!handle) return;
+            
+            const query = await db.collection('users').where('handle', '==', handle).get();
+            if (query.empty) {
+                alert('Пользователь не найден');
+                return;
+            }
+            
+            const user = query.docs[0].data();
+            document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
+            document.querySelector('[data-section="profile"]').classList.add('active');
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById('profile-section').classList.add('active');
+            
+            showProfile(user);
+            document.getElementById('search-handle').value = '';
+        }
+
+        window.searchUser = searchUser;
+
+        // Показать свой профиль
+        function showMyProfile() {
+            document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
+            document.querySelector('[data-section="profile"]').classList.add('active');
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById('profile-section').classList.add('active');
+            
+            showProfile(currentUser);
+        }
+
+        window.showMyProfile = showMyProfile;
+
+        // Показать профиль пользователя
+        async function showProfile(user) {
+            const profileContent = document.getElementById('profile-content');
+            const profileHeader = document.getElementById('profile-header');
+            
+            profileContent.innerHTML = '<div class="loading-indicator">Загрузка профиля</div>';
+            
+            let settingsButton = '';
+            if (user.uid === currentUser.uid) {
+                settingsButton = '<button class="settings-btn" onclick="openSettings()">Настройки</button>';
+            }
+            
+            profileHeader.innerHTML = `Профиль ${settingsButton}`;
+            
+            try {
+                const postsSnapshot = await db.collection('posts')
+                    .where('userId', '==', user.uid)
+                    .get();
+                
+                const posts = [];
+                postsSnapshot.forEach(doc => {
+                    posts.push({
+                        id: doc.id,
+                        ...doc.data()
+                    });
+                });
+                
+                posts.sort((a, b) => {
+                    const timeA = a.timestamp ? a.timestamp.seconds : 0;
+                    const timeB = b.timestamp ? b.timestamp.seconds : 0;
+                    return timeB - timeA;
+                });
+                
+                const isMyProfile = user.uid === currentUser.uid;
+                const isFriend = myFriends.includes(user.uid);
+                const hasOutgoingRequest = currentUser.outgoingRequests?.includes(user.uid);
+                const hasIncomingRequest = currentUser.friendRequests?.includes(user.uid);
+                
+                let actionButtons = '';
+                
+                if (!isMyProfile) {
+                    if (isFriend) {
+                        actionButtons = `
+                            <button class="danger" onclick="removeFriend('${user.uid}')">Удалить из друзей</button>
+                            <button onclick="openChat('${user.uid}')">Написать</button>
+                        `;
+                    } else if (hasOutgoingRequest) {
+                        actionButtons = `
+                            <button class="danger" onclick="cancelFriendRequest('${user.uid}')">Отменить заявку</button>
+                        `;
+                    } else if (hasIncomingRequest) {
+                        actionButtons = `
+                            <button class="success" onclick="acceptFriendRequest('${user.uid}')">Принять заявку</button>
+                            <button class="danger" onclick="rejectFriendRequest('${user.uid}')">Отклонить</button>
+                        `;
+                    } else {
+                        actionButtons = `
+                            <button onclick="sendFriendRequest('${user.uid}')">Добавить в друзья</button>
+                        `;
+                    }
+                }
+                
+                let avatarHtml = user.avatar 
+                    ? `<img src="${user.avatar}" alt="avatar">`
+                    : `<span>${user.fullName ? user.fullName.charAt(0).toUpperCase() : 'А'}</span>`;
+                
+                const displayName = user.fullName || `${user.firstName || ''} ${user.lastName || ''}`.trim() || 'Пользователь';
+                
+                let bioHtml = '';
+                if (user.bio) {
+                    bioHtml = `
+                        <div class="profile-bio">
+                            <div class="profile-bio-title">О себе:</div>
+                            ${escapeHtml(user.bio)}
+                        </div>
+                    `;
+                } else if (isMyProfile) {
+                    bioHtml = `
+                        <div class="profile-bio empty" onclick="openSettings()" style="cursor: pointer;">
+                            Добавьте информацию о себе в настройках...
+                        </div>
+                    `;
+                }
+                
+                let postsHtml = '';
+                
+                if (posts.length > 0) {
+                    for (let post of posts.slice(0, 10)) {
+                        let dateText = 'недавно';
+                        if (post.timestamp) {
+                            try {
+                                const date = new Date(post.timestamp.seconds * 1000);
+                                dateText = date.toLocaleString('ru-RU', {
+                                    day: 'numeric', 
+                                    month: 'long',
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                });
+                            } catch (e) {}
+                        }
+                        
+                        let commentsCount = 0;
+                        try {
+                            const commentsSnapshot = await db.collection('comments')
+                                .where('postId', '==', post.id)
+                                .get();
+                            commentsCount = commentsSnapshot.size;
+                        } catch (e) {}
+                        
+                        const likes = post.likes || [];
+                        const userLiked = likes.includes(currentUser.uid);
+                        
+                        let postAvatarHtml = post.userAvatar 
+                            ? `<img src="${post.userAvatar}" alt="avatar">`
+                            : `<span>${user.fullName ? user.fullName.charAt(0).toUpperCase() : 'А'}</span>`;
+                        
+                        let imageHtml = '';
+                        if (post.image) {
+                            imageHtml = `<div class="profile-post-image"><img src="${post.image}" alt="post image"></div>`;
+                        }
+                        
+                        postsHtml += `
+                            <div class="profile-post">
+                                <div class="profile-post-avatar" onclick="showProfileById('${user.uid}')">
+                                    ${postAvatarHtml}
+                                </div>
+                                <div class="profile-post-content">
+                                    <div class="profile-post-header">
+                                        <span class="profile-post-author" onclick="showProfileById('${user.uid}')">${displayName}</span>
+                                        <span class="profile-post-date">${dateText}</span>
+                                    </div>
+                                    <div class="profile-post-text">${escapeHtml(post.text || '')}</div>
+                                    ${imageHtml}
+                                    <div class="post-actions">
+                                        <button class="like-btn ${userLiked ? 'liked' : ''}" onclick="toggleLike('${post.id}')">
+                                            ❤️ ${likes.length}
+                                        </button>
+                                        <button class="comment-btn" onclick="openComments('${post.id}')">
+                                            💬 ${commentsCount}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                } else {
+                    postsHtml = '<p style="color: #6f7d8c; text-align: center; padding: 2rem;">У пользователя пока нет постов</p>';
+                }
+                
+                profileContent.innerHTML = `
+                    <div class="profile-info">
+                        <div class="profile-avatar">
+                            ${avatarHtml}
+                        </div>
+                        <div class="profile-details">
+                            <h2>${displayName}</h2>
+                            <div class="profile-id">@${user.handle}</div>
+                            ${bioHtml}
+                            <div class="profile-actions">
+                                ${actionButtons}
+                            </div>
+                            <div class="stats">
+                                <div class="stat">
+                                    <div class="stat-value" id="friends-count">${user.friends?.length || 0}</div>
+                                    <div class="stat-label">друзей</div>
+                                </div>
+                                <div class="stat">
+                                    <div class="stat-value">${posts.length}</div>
+                                    <div class="stat-label">постов</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="profile-posts">
+                        <h3>Посты пользователя</h3>
+                        ${postsHtml}
+                    </div>
+                `;
+                
+            } catch (error) {
+                console.error('Ошибка загрузки профиля:', error);
+                profileContent.innerHTML = '<p style="color: #a64242; text-align: center; padding: 2rem;">Ошибка загрузки профиля</p>';
+            }
+        }
+
+        window.showProfile = showProfile;
+
+        // Показать профиль по ID
+        async function showProfileById(userId) {
+            const userDoc = await db.collection('users').doc(userId).get();
+            if (userDoc.exists) {
+                document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
+                document.querySelector('[data-section="profile"]').classList.add('active');
+                document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+                document.getElementById('profile-section').classList.add('active');
+                
+                showProfile(userDoc.data());
+            }
+        }
+
+        window.showProfileById = showProfileById;
+
+        // ========== НАСТРОЙКИ ПРОФИЛЯ ==========
+        
+        function openSettings() {
+            document.getElementById('edit-firstname').value = currentUser.firstName || '';
+            document.getElementById('edit-lastname').value = currentUser.lastName || '';
+            document.getElementById('edit-bio').value = currentUser.bio || '';
+            
+            const preview = document.getElementById('avatar-preview');
+            if (currentUser.avatar) {
+                preview.innerHTML = `<img src="${currentUser.avatar}" alt="preview">`;
+            } else {
+                preview.innerHTML = `<span>${currentUser.fullName ? currentUser.fullName.charAt(0).toUpperCase() : 'А'}</span>`;
+            }
+            
+            settingsModal.classList.add('active');
+        }
+
+        window.openSettings = openSettings;
+
+        function closeSettings() {
+            settingsModal.classList.remove('active');
+            selectedAvatarFile = null;
+        }
+
+        window.closeSettings = closeSettings;
+
+        async function saveSettings() {
+            const firstName = document.getElementById('edit-firstname').value.trim();
+            const lastName = document.getElementById('edit-lastname').value.trim();
+            const newBio = document.getElementById('edit-bio').value.trim().substring(0, 200);
+            
+            if (!firstName || !lastName) {
+                alert('Имя и фамилия не могут быть пустыми');
+                return;
+            }
+
+            try {
+                const fullName = `${firstName} ${lastName}`;
+                let updateData = { 
+                    firstName: firstName, 
+                    lastName: lastName,
+                    fullName: fullName,
+                    bio: newBio 
+                };
+                
+                if (selectedAvatarFile) {
+                    updateData.avatar = selectedAvatarFile;
+                }
+                
+                await db.collection('users').doc(currentUser.uid).update(updateData);
+
+                currentUser.firstName = firstName;
+                currentUser.lastName = lastName;
+                currentUser.fullName = fullName;
+                currentUser.bio = newBio;
+                if (selectedAvatarFile) {
+                    currentUser.avatar = selectedAvatarFile;
+                }
+                
+                updateAllAvatars();
+                showMyProfile();
+                closeSettings();
+                alert('Настройки сохранены');
+                
+            } catch (error) {
+                alert('Ошибка при сохранении: ' + error.message);
+            }
+        }
+
+        window.saveSettings = saveSettings;
+
+        // Показать автора поста
+        function showPostAuthor(userId) {
+            showProfileById(userId);
+        }
+
+        window.showPostAuthor = showPostAuthor;
+
+        // Открыть чат с другом
+        function openChat(friendId) {
+            selectedChatFriend = friendId;
+            selectedGroup = null;
+            selectedGroupData = null;
+            
+            document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
+            document.querySelector('[data-section="chats"]').classList.add('active');
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById('chats-section').classList.add('active');
+            
+            chatsList.style.display = 'block';
+            groupManageBtn.style.display = 'none';
+            
+            loadPrivateChats();
+        }
+
+        window.openChat = openChat;
+
+        // ========== ЗАЯВКИ В ДРУЗЬЯ ==========
+        
+        async function sendFriendRequest(friendId) {
+            try {
+                await db.collection('users').doc(currentUser.uid).update({
+                    outgoingRequests: firebase.firestore.FieldValue.arrayUnion(friendId)
+                });
+                
+                await db.collection('users').doc(friendId).update({
+                    friendRequests: firebase.firestore.FieldValue.arrayUnion(currentUser.uid)
+                });
+                
+                await db.collection('notifications').doc(friendId).collection('user_notifications').add({
+                    type: 'friend_request',
+                    fromUserId: currentUser.uid,
+                    fromUserName: currentUser.fullName || currentUser.firstName,
+                    text: 'Хочет добавить вас в друзья',
+                    read: false,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                
+                const userDoc = await db.collection('users').doc(currentUser.uid).get();
+                currentUser = userDoc.data();
+                currentUser.uid = currentUser.uid;
+                
+                showMyProfile();
+                alert('Заявка отправлена');
+            } catch (error) {
+                console.error('Ошибка отправки заявки:', error);
+                alert('Ошибка: ' + error.message);
+            }
+        }
+
+        window.sendFriendRequest = sendFriendRequest;
+
+        async function acceptFriendRequest(friendId) {
+            try {
+                await db.collection('users').doc(currentUser.uid).update({
+                    friendRequests: firebase.firestore.FieldValue.arrayRemove(friendId),
+                    friends: firebase.firestore.FieldValue.arrayUnion(friendId)
+                });
+                
+                await db.collection('users').doc(friendId).update({
+                    outgoingRequests: firebase.firestore.FieldValue.arrayRemove(currentUser.uid),
+                    friends: firebase.firestore.FieldValue.arrayUnion(currentUser.uid)
+                });
+                
+                await db.collection('notifications').doc(friendId).collection('user_notifications').add({
+                    type: 'friend_accepted',
+                    fromUserId: currentUser.uid,
+                    fromUserName: currentUser.fullName || currentUser.firstName,
+                    text: 'Принял(а) вашу заявку в друзья',
+                    read: false,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                
+                myFriends.push(friendId);
+                
+                const userDoc = await db.collection('users').doc(currentUser.uid).get();
+                currentUser = userDoc.data();
+                currentUser.uid = currentUser.uid;
+                
+                showMyProfile();
+                alert('Заявка принята');
+            } catch (error) {
+                console.error('Ошибка принятия заявки:', error);
+                alert('Ошибка: ' + error.message);
+            }
+        }
+
+        window.acceptFriendRequest = acceptFriendRequest;
+
+        async function rejectFriendRequest(friendId) {
+            try {
+                await db.collection('users').doc(currentUser.uid).update({
+                    friendRequests: firebase.firestore.FieldValue.arrayRemove(friendId)
+                });
+                
+                await db.collection('users').doc(friendId).update({
+                    outgoingRequests: firebase.firestore.FieldValue.arrayRemove(currentUser.uid)
+                });
+                
+                const userDoc = await db.collection('users').doc(currentUser.uid).get();
+                currentUser = userDoc.data();
+                currentUser.uid = currentUser.uid;
+                
+                showMyProfile();
+            } catch (error) {
+                console.error('Ошибка отклонения заявки:', error);
+                alert('Ошибка: ' + error.message);
+            }
+        }
+
+        window.rejectFriendRequest = rejectFriendRequest;
+
+        async function cancelFriendRequest(friendId) {
+            try {
+                await db.collection('users').doc(currentUser.uid).update({
+                    outgoingRequests: firebase.firestore.FieldValue.arrayRemove(friendId)
+                });
+                
+                await db.collection('users').doc(friendId).update({
+                    friendRequests: firebase.firestore.FieldValue.arrayRemove(currentUser.uid)
+                });
+                
+                const userDoc = await db.collection('users').doc(currentUser.uid).get();
+                currentUser = userDoc.data();
+                currentUser.uid = currentUser.uid;
+                
+                showMyProfile();
+            } catch (error) {
+                console.error('Ошибка отмены заявки:', error);
+                alert('Ошибка: ' + error.message);
+            }
+        }
+
+        window.cancelFriendRequest = cancelFriendRequest;
+
+        async function removeFriend(friendId) {
+            if (!confirm('Удалить пользователя из друзей?')) return;
+            
+            try {
+                await db.collection('users').doc(currentUser.uid).update({
+                    friends: firebase.firestore.FieldValue.arrayRemove(friendId)
+                });
+                
+                await db.collection('users').doc(friendId).update({
+                    friends: firebase.firestore.FieldValue.arrayRemove(currentUser.uid)
+                });
+                
+                myFriends = myFriends.filter(id => id !== friendId);
+                
+                const userDoc = await db.collection('users').doc(currentUser.uid).get();
+                currentUser = userDoc.data();
+                currentUser.uid = currentUser.uid;
+                
+                showMyProfile();
+                alert('Пользователь удалён из друзей');
+                
+            } catch (error) {
+                console.error('Ошибка удаления из друзей:', error);
+                alert('Ошибка: ' + error.message);
+            }
+        }
+
+        window.removeFriend = removeFriend;
+
+        // ========== УВЕДОМЛЕНИЯ ==========
+        
+        function loadNotifications() {
+            if (notificationsUnsubscribe) notificationsUnsubscribe();
+            
+            notificationsUnsubscribe = db.collection('notifications')
+                .doc(currentUser.uid)
+                .collection('user_notifications')
+                .where('read', '==', false)
+                .onSnapshot((snapshot) => {
+                    const badge = document.getElementById('notifications-badge');
+                    if (snapshot.size > 0) {
+                        badge.style.display = 'inline';
+                        badge.textContent = snapshot.size;
+                    } else {
+                        badge.style.display = 'none';
+                    }
+                });
+        }
+
+        function loadFriendRequests() {
+            if (friendRequestsUnsubscribe) friendRequestsUnsubscribe();
+            
+            friendRequestsUnsubscribe = db.collection('users')
+                .doc(currentUser.uid)
+                .onSnapshot((doc) => {
+                    if (doc.exists) {
+                        const data = doc.data();
+                        currentUser = data;
+                        currentUser.uid = doc.id;
+                        
+                        const incomingCount = data.friendRequests?.length || 0;
+                        const badge = document.getElementById('friend-requests-badge');
+                        
+                        if (incomingCount > 0) {
+                            badge.style.display = 'inline';
+                            badge.textContent = incomingCount;
+                        } else {
+                            badge.style.display = 'none';
+                        }
+                    }
+                });
+        }
+
+        async function openNotifications() {
+            const list = document.getElementById('notifications-list');
+            list.innerHTML = '<div class="loading-indicator">Загрузка уведомлений</div>';
+            
+            const snapshot = await db.collection('notifications')
+                .doc(currentUser.uid)
+                .collection('user_notifications')
+                .orderBy('timestamp', 'desc')
+                .limit(50)
+                .get();
+            
+            if (snapshot.empty) {
+                list.innerHTML = '<p>Нет уведомлений</p>';
+            } else {
+                let html = '';
+                snapshot.forEach(doc => {
+                    const notif = doc.data();
+                    const time = notif.timestamp ? new Date(notif.timestamp.seconds * 1000).toLocaleString() : '';
+                    
+                    html += `
+                        <div class="notification-item ${notif.read ? '' : 'unread'}">
+                            <div class="notification-content">
+                                <strong>${notif.fromUserName}</strong> ${notif.text}
+                                <div class="notification-time">${time}</div>
+                            </div>
+                            <button class="notification-clear-btn" onclick="deleteNotification('${doc.id}')">✕</button>
+                        </div>
+                    `;
+                    
+                    if (!notif.read) {
+                        doc.ref.update({ read: true });
+                    }
+                });
+                list.innerHTML = html;
+            }
+            
+            notificationsModal.classList.add('active');
+        }
+
+        window.openNotifications = openNotifications;
+
+        function closeNotifications() {
+            notificationsModal.classList.remove('active');
+        }
+
+        window.closeNotifications = closeNotifications;
+
+        async function deleteNotification(notificationId) {
+            if (!confirm('Удалить уведомление?')) return;
+            
+            try {
+                await db.collection('notifications')
+                    .doc(currentUser.uid)
+                    .collection('user_notifications')
+                    .doc(notificationId)
+                    .delete();
+                    
+                openNotifications();
+            } catch (error) {
+                console.error('Ошибка удаления уведомления:', error);
+            }
+        }
+
+        window.deleteNotification = deleteNotification;
+
+        async function clearAllNotifications() {
+            if (!confirm('Очистить все уведомления?')) return;
+            
+            try {
+                const snapshot = await db.collection('notifications')
+                    .doc(currentUser.uid)
+                    .collection('user_notifications')
+                    .get();
+                    
+                const batch = db.batch();
+                snapshot.forEach(doc => {
+                    batch.delete(doc.ref);
+                });
+                
+                await batch.commit();
+                openNotifications();
+            } catch (error) {
+                console.error('Ошибка очистки уведомлений:', error);
+            }
+        }
+
+        window.clearAllNotifications = clearAllNotifications;
+
+        // ========== ГРУППЫ ==========
+        
+        function openCreateGroup() {
+            createGroupModal.classList.add('active');
+        }
+
+        window.openCreateGroup = openCreateGroup;
+
+        function closeCreateGroup() {
+            createGroupModal.classList.remove('active');
+        }
+
+        window.closeCreateGroup = closeCreateGroup;
+
+        async function createGroup() {
+            const name = document.getElementById('group-name').value.trim();
+            if (!name) {
+                alert('Введите название группы');
+                return;
+            }
+            
+            try {
+                const groupData = {
+                    name: name,
+                    createdBy: currentUser.uid,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    members: [currentUser.uid],
+                    admins: [currentUser.uid]
+                };
+                
+                const groupRef = await db.collection('groups').add(groupData);
+                
+                await db.collection('users').doc(currentUser.uid).update({
+                    groups: firebase.firestore.FieldValue.arrayUnion(groupRef.id)
+                });
+                
+                myGroups.push(groupRef.id);
+                document.getElementById('group-name').value = '';
+                closeCreateGroup();
+                loadGroups();
+            } catch (error) {
+                alert('Ошибка: ' + error.message);
+            }
+        }
+
+        window.createGroup = createGroup;
+
+        async function loadGroups() {
+            const groupsList = document.getElementById('groups-list');
+            groupsList.innerHTML = '<div class="loading-indicator">Загрузка групп</div>';
+            
+            try {
+                const groups = [];
+                for (let groupId of myGroups) {
+                    const groupDoc = await db.collection('groups').doc(groupId).get();
+                    if (groupDoc.exists) {
+                        groups.push({ id: groupId, ...groupDoc.data() });
+                    }
+                }
+                
+                if (groups.length === 0) {
+                    groupsList.innerHTML = '<p>У вас пока нет групп</p>';
+                    return;
+                }
+                
+                let html = '';
+                groups.forEach(group => {
+                    html += `
+                        <div class="group-item" onclick="openGroupChat('${group.id}')">
+                            <div class="group-avatar">👥</div>
+                            <div class="group-info">
+                                <div class="group-name">${group.name}</div>
+                                <div class="group-members">${group.members.length} участников</div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                groupsList.innerHTML = html;
+            } catch (error) {
+                console.error('Ошибка загрузки групп:', error);
+                groupsList.innerHTML = 'Ошибка загрузки';
+            }
+        }
+
+        // Открыть групповой чат
+        async function openGroupChat(groupId) {
+            selectedGroup = groupId;
+            selectedChatFriend = null;
+            
+            const groupDoc = await db.collection('groups').doc(groupId).get();
+            selectedGroupData = groupDoc.data();
+            
+            document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
+            document.querySelector('[data-section="chats"]').classList.add('active');
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById('chats-section').classList.add('active');
+            
+            chatsList.style.display = 'none';
+            groupManageBtn.style.display = 'block';
+            chatTitle.textContent = selectedGroupData.name;
+            
+            if (messagesUnsubscribe) {
+                messagesUnsubscribe();
+            }
+            if (groupMessagesUnsubscribe) {
+                groupMessagesUnsubscribe();
+            }
+            
+            loadGroupMessages(groupId);
+        }
+
+        window.openGroupChat = openGroupChat;
+
+        // Показать список участников группы
+        async function showGroupMembers() {
+            if (!selectedGroupData) return;
+            
+            const group = selectedGroupData;
+            const isAdmin = group.admins.includes(currentUser.uid);
+            
+            let membersHtml = '<h3>Участники группы</h3>';
+            
+            for (let memberId of group.members) {
+                const memberDoc = await db.collection('users').doc(memberId).get();
+                if (memberDoc.exists) {
+                    const member = memberDoc.data();
+                    const isMemberAdmin = group.admins.includes(memberId);
+                    
+                    let memberAvatarHtml = member.avatar 
+                        ? `<img src="${member.avatar}" alt="avatar" style="width:30px; height:30px; border-radius:50%; object-fit:cover;">`
+                        : `<span style="width:30px; height:30px; border-radius:50%; background:#4a76a8; color:white; display:flex; align-items:center; justify-content:center;">${member.fullName ? member.fullName.charAt(0).toUpperCase() : 'А'}</span>`;
+                    
+                    membersHtml += `
+                        <div style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem; border-bottom: 1px solid #e7edf3;">
+                            ${memberAvatarHtml}
+                            <span style="flex:1;">${member.fullName || member.firstName} ${isMemberAdmin ? '👑' : ''}</span>
+                            ${isAdmin && memberId !== currentUser.uid ? 
+                                `<button class="danger-btn" style="padding:0.2rem 0.5rem;" onclick="removeFromGroup('${selectedGroup}', '${memberId}')">✕</button>` : ''}
+                        </div>
+                    `;
+                }
+            }
+            
+            if (isAdmin) {
+                membersHtml += `
+                    <div style="margin-top: 1rem; text-align: center;">
+                        <button class="danger-btn" onclick="deleteGroup('${selectedGroup}')">Удалить группу</button>
+                    </div>
+                `;
+            }
+            
+            const friendsData = [];
+            for (let friendId of myFriends) {
+                const friendDoc = await db.collection('users').doc(friendId).get();
+                if (friendDoc.exists) {
+                    friendsData.push(friendDoc.data());
+                }
+            }
+            
+            if (friendsData.length > 0) {
+                membersHtml += `
+                    <div style="margin-top: 1rem;">
+                        <select id="add-member-select" style="width:100%; padding:0.5rem; border:1px solid #b3c1cf; border-radius:4px;">
+                            <option value="">Выберите друга</option>
+                            ${friendsData.map(friend => {
+                                if (!group.members.includes(friend.uid)) {
+                                    return `<option value="${friend.uid}">${friend.fullName || friend.firstName}</option>`;
+                                }
+                                return '';
+                            }).join('')}
+                        </select>
+                        <button class="settings-btn" style="margin-top:0.5rem;" onclick="addMemberToGroup('${selectedGroup}')">Добавить</button>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('group-management').innerHTML = membersHtml;
+            groupModal.classList.add('active');
+        }
+
+        window.showGroupMembers = showGroupMembers;
+
+        function closeGroupModal() {
+            groupModal.classList.remove('active');
+        }
+
+        window.closeGroupModal = closeGroupModal;
+
+        async function addMemberToGroup(groupId) {
+            const select = document.getElementById('add-member-select');
+            if (!select) return;
+            
+            const memberId = select.value;
+            
+            if (!memberId) {
+                alert('Выберите друга');
+                return;
+            }
+            
+            try {
+                await db.collection('groups').doc(groupId).update({
+                    members: firebase.firestore.FieldValue.arrayUnion(memberId)
+                });
+                
+                await db.collection('users').doc(memberId).update({
+                    groups: firebase.firestore.FieldValue.arrayUnion(groupId)
+                });
+                
+                const groupDoc = await db.collection('groups').doc(groupId).get();
+                selectedGroupData = groupDoc.data();
+                
+                groupModal.classList.remove('active');
+                alert('Участник добавлен');
+            } catch (error) {
+                console.error('Ошибка добавления:', error);
+                alert('Ошибка при добавлении');
+            }
+        }
+
+        window.addMemberToGroup = addMemberToGroup;
+
+        async function removeFromGroup(groupId, memberId) {
+            if (!confirm('Удалить участника из группы?')) return;
+            
+            try {
+                await db.collection('groups').doc(groupId).update({
+                    members: firebase.firestore.FieldValue.arrayRemove(memberId)
+                });
+                
+                await db.collection('users').doc(memberId).update({
+                    groups: firebase.firestore.FieldValue.arrayRemove(groupId)
+                });
+                
+                const groupDoc = await db.collection('groups').doc(groupId).get();
+                selectedGroupData = groupDoc.data();
+                
+                groupModal.classList.remove('active');
+                alert('Участник удалён');
+            } catch (error) {
+                console.error('Ошибка удаления:', error);
+                alert('Ошибка при удалении');
+            }
+        }
+
+        window.removeFromGroup = removeFromGroup;
+
+        async function deleteGroup(groupId) {
+            if (!confirm('Вы уверены, что хотите удалить группу? Это действие нельзя отменить.')) return;
+            
+            try {
+                const groupDoc = await db.collection('groups').doc(groupId).get();
+                const group = groupDoc.data();
+                
+                for (let memberId of group.members) {
+                    await db.collection('users').doc(memberId).update({
+                        groups: firebase.firestore.FieldValue.arrayRemove(groupId)
+                    });
+                }
+                
+                await db.collection('groups').doc(groupId).delete();
+                
+                myGroups = myGroups.filter(id => id !== groupId);
+                
+                document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
+                document.querySelector('[data-section="groups"]').classList.add('active');
+                document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+                document.getElementById('groups-section').classList.add('active');
+                
+                loadGroups();
+                alert('Группа удалена');
+            } catch (error) {
+                console.error('Ошибка удаления группы:', error);
+                alert('Ошибка при удалении группы');
+            }
+        }
+
+        window.deleteGroup = deleteGroup;
+
+        // ========== ЧАТЫ ==========
+        
+        async function loadPrivateChats() {
+            if (!chatsList) return;
+            
+            chatsList.style.display = 'block';
+            groupManageBtn.style.display = 'none';
+            chatTitle.textContent = 'Чаты';
+            
+            chatsList.innerHTML = '<div class="loading-indicator">Загрузка чатов</div>';
+            
+            try {
+                if (myFriends.length === 0) {
+                    chatsList.innerHTML = '<div class="no-chats">У вас пока нет друзей для чата</div>';
+                    return;
+                }
+                
+                let html = '';
+                for (let friendId of myFriends) {
+                    const friendDoc = await db.collection('users').doc(friendId).get();
+                    if (friendDoc.exists) {
+                        const friend = friendDoc.data();
+                        const isSelected = selectedChatFriend === friendId ? 'selected' : '';
+                        
+                        let friendAvatarHtml = friend.avatar 
+                            ? `<img src="${friend.avatar}" alt="avatar">`
+                            : `<span>${friend.fullName ? friend.fullName.charAt(0).toUpperCase() : 'А'}</span>`;
+                        
+                        html += `
+                            <div class="chat-item ${isSelected}" onclick="selectPrivateChat('${friend.uid}')">
+                                <div class="chat-avatar">
+                                    ${friendAvatarHtml}
+                                </div>
+                                <div class="chat-info">
+                                    <div class="chat-name">${friend.fullName || friend.firstName}</div>
+                                    <div class="chat-last">Нажмите чтобы открыть чат</div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+                
+                chatsList.innerHTML = html;
+                
+            } catch (error) {
+                console.error('Ошибка загрузки чатов:', error);
+                chatsList.innerHTML = '<div class="no-chats">Ошибка загрузки</div>';
+            }
+        }
+
+        function selectPrivateChat(friendId) {
+            document.querySelectorAll('.chat-item').forEach(i => i.classList.remove('selected'));
+            event.currentTarget.classList.add('selected');
+            selectedChatFriend = friendId;
+            selectedGroup = null;
+            selectedGroupData = null;
+            
+            if (messagesUnsubscribe) {
+                messagesUnsubscribe();
+            }
+            if (groupMessagesUnsubscribe) {
+                groupMessagesUnsubscribe();
+            }
+            
+            chatsList.style.display = 'block';
+            groupManageBtn.style.display = 'none';
+            
+            loadPrivateMessages(friendId);
+        }
+
+        window.selectPrivateChat = selectPrivateChat;
+
+        async function loadPrivateMessages(friendId) {
+            if (!messagesBox) return;
+            
+            messagesBox.innerHTML = '<div class="loading-indicator">Загрузка сообщений</div>';
+            
+            try {
+                const chatId = [currentUser.uid, friendId].sort().join('_');
+                
+                if (messagesUnsubscribe) {
+                    messagesUnsubscribe();
+                }
+                
+                messagesUnsubscribe = db.collection('messages')
+                    .doc(chatId)
+                    .collection('chat')
+                    .orderBy('timestamp')
+                    .limit(50)
+                    .onSnapshot((snapshot) => {
+                        if (snapshot.empty) {
+                            messagesBox.innerHTML = '<div class="no-chats">Напишите первое сообщение</div>';
+                            return;
+                        }
+                        
+                        let html = '';
+                        snapshot.forEach(doc => {
+                            const msg = doc.data();
+                            let timeText = '';
+                            
+                            if (msg.timestamp) {
+                                try {
+                                    const date = new Date(msg.timestamp.seconds * 1000);
+                                    timeText = date.toLocaleTimeString('ru-RU', {
+                                        hour: '2-digit', minute: '2-digit'
+                                    });
+                                } catch (e) {}
+                            }
+                            
+                            const isMe = msg.senderId === currentUser.uid;
+                            
+                            let messageContent = escapeHtml(msg.text || '');
+                            if (msg.image) {
+                                messageContent = `<div class="message-image"><img src="${msg.image}" alt="image"></div>`;
+                                if (msg.text) {
+                                    messageContent = `<div>${escapeHtml(msg.text)}</div>` + messageContent;
+                                }
+                            }
+                            
+                            html += `
+                                <div class="message ${isMe ? 'outgoing' : 'incoming'}">
+                                    ${messageContent}
+                                    <div class="message-time">${timeText}</div>
+                                </div>
+                            `;
+                        });
+                        
+                        messagesBox.innerHTML = html;
+                        messagesBox.scrollTop = messagesBox.scrollHeight;
+                    });
+                
+            } catch (error) {
+                console.error('Ошибка загрузки сообщений:', error);
+                messagesBox.innerHTML = '<div class="no-chats">Ошибка загрузки</div>';
+            }
+        }
+
+        function loadGroupMessages(groupId) {
+            if (!messagesBox) return;
+            
+            messagesBox.innerHTML = '<div class="loading-indicator">Загрузка сообщений</div>';
+            
+            try {
+                const chatId = `group_${groupId}`;
+                
+                if (groupMessagesUnsubscribe) {
+                    groupMessagesUnsubscribe();
+                }
+                
+                groupMessagesUnsubscribe = db.collection('messages')
+                    .doc(chatId)
+                    .collection('chat')
+                    .orderBy('timestamp')
+                    .limit(50)
+                    .onSnapshot(async (snapshot) => {
+                        if (snapshot.empty) {
+                            messagesBox.innerHTML = '<div class="no-chats">Напишите первое сообщение</div>';
+                            return;
+                        }
+                        
+                        let html = '';
+                        const messagePromises = [];
+                        
+                        snapshot.forEach(doc => {
+                            const msg = doc.data();
+                            messagePromises.push((async () => {
+                                let timeText = '';
+                                
+                                if (msg.timestamp) {
+                                    try {
+                                        const date = new Date(msg.timestamp.seconds * 1000);
+                                        timeText = date.toLocaleTimeString('ru-RU', {
+                                            hour: '2-digit', minute: '2-digit'
+                                        });
+                                    } catch (e) {}
+                                }
+                                
+                                const isMe = msg.senderId === currentUser.uid;
+                                
+                                let senderName = 'Пользователь';
+                                try {
+                                    const senderDoc = await db.collection('users').doc(msg.senderId).get();
+                                    if (senderDoc.exists) {
+                                        senderName = senderDoc.data().fullName || senderDoc.data().firstName;
+                                    }
+                                } catch (e) {}
+                                
+                                let messageContent = escapeHtml(msg.text || '');
+                                if (msg.image) {
+                                    messageContent = `<div class="message-image"><img src="${msg.image}" alt="image"></div>`;
+                                    if (msg.text) {
+                                        messageContent = `<div>${escapeHtml(msg.text)}</div>` + messageContent;
+                                    }
+                                }
+                                
+                                return `
+                                    <div class="message ${isMe ? 'outgoing' : 'incoming'}">
+                                        ${!isMe ? `<div style="font-size:0.8rem; font-weight:bold; margin-bottom:0.2rem;">${senderName}</div>` : ''}
+                                        ${messageContent}
+                                        <div class="message-time">${timeText}</div>
+                                    </div>
+                                `;
+                            })());
+                        });
+                        
+                        const messages = await Promise.all(messagePromises);
+                        html = messages.join('');
+                        
+                        messagesBox.innerHTML = html;
+                        messagesBox.scrollTop = messagesBox.scrollHeight;
+                    });
+                
+            } catch (error) {
+                console.error('Ошибка загрузки сообщений группы:', error);
+                messagesBox.innerHTML = '<div class="no-chats">Ошибка загрузки</div>';
+            }
+        }
+
+        async function sendMessage() {
+            const text = chatInput.value.trim();
+            
+            if (!text && !selectedChatImage) {
+                return;
+            }
+            
+            if (!selectedChatFriend && !selectedGroup) {
+                alert('Выберите чат');
+                return;
+            }
+            
+            try {
+                let chatId;
+                let messageData = {
+                    senderId: currentUser.uid,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                };
+                
+                if (selectedChatFriend) {
+                    chatId = [currentUser.uid, selectedChatFriend].sort().join('_');
+                } else if (selectedGroup) {
+                    chatId = `group_${selectedGroup}`;
+                }
+                
+                if (text) messageData.text = text;
+                if (selectedChatImage) messageData.image = selectedChatImage;
+                
+                await db.collection('messages')
+                    .doc(chatId)
+                    .collection('chat')
+                    .add(messageData);
+                
+                if (selectedChatFriend) {
+                    if (selectedChatImage) {
+                        await db.collection('notifications').doc(selectedChatFriend).collection('user_notifications').add({
+                            type: 'message',
+                            fromUserId: currentUser.uid,
+                            fromUserName: currentUser.fullName || currentUser.firstName,
+                            text: 'Отправил(а) фото',
+                            read: false,
+                            timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                        });
+                    } else {
+                        await db.collection('notifications').doc(selectedChatFriend).collection('user_notifications').add({
+                            type: 'message',
+                            fromUserId: currentUser.uid,
+                            fromUserName: currentUser.fullName || currentUser.firstName,
+                            text: 'Новое сообщение',
+                            read: false,
+                            timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                        });
+                    }
+                }
+                
+                chatInput.value = '';
+                selectedChatImage = null;
+                
+            } catch (error) {
+                console.error('Ошибка отправки:', error);
+                alert('Ошибка при отправке сообщения');
+            }
+        }
+
+        async function sendChatImage() {
+            if (selectedChatImage) {
+                await sendMessage();
+            }
+        }
+
+        sendMessageBtn.addEventListener('click', sendMessage);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // ========== ЛАЙКИ И КОММЕНТАРИИ ==========
+        
+        async function toggleLike(postId) {
+            try {
+                const postRef = db.collection('posts').doc(postId);
+                const postDoc = await postRef.get();
+                
+                if (!postDoc.exists) {
+                    console.error('Пост не найден');
+                    return;
+                }
+                
+                const post = postDoc.data();
+                const likes = post.likes || [];
+                const userLiked = likes.includes(currentUser.uid);
+                
+                if (userLiked) {
+                    await postRef.update({
+                        likes: firebase.firestore.FieldValue.arrayRemove(currentUser.uid)
+                    });
+                } else {
+                    await postRef.update({
+                        likes: firebase.firestore.FieldValue.arrayUnion(currentUser.uid)
+                    });
+                }
+                
+                const activeSection = document.querySelector('.section.active').id;
+                if (activeSection === 'profile-section') {
+                    showMyProfile();
+                } else {
+                    loadGeneralPosts();
+                }
+                
+            } catch (error) {
+                console.error('Ошибка при лайке:', error);
+                alert('Не удалось поставить лайк');
+            }
+        }
+
+        window.toggleLike = toggleLike;
+
+        async function openComments(postId) {
+            currentPostId = postId;
+            document.getElementById('comments-modal').classList.add('active');
+            await loadComments(postId);
+        }
+
+        window.openComments = openComments;
+
+        function closeComments() {
+            document.getElementById('comments-modal').classList.remove('active');
+            document.getElementById('comment-text').value = '';
+            document.getElementById('comment-image-preview').innerHTML = '';
+            selectedCommentImage = null;
+            currentPostId = null;
+        }
+
+        window.closeComments = closeComments;
+
+        async function loadComments(postId) {
+            const list = document.getElementById('comments-list');
+            list.innerHTML = '<div class="loading-indicator">Загрузка комментариев</div>';
+            
+            try {
+                const snapshot = await db.collection('comments')
+                    .where('postId', '==', postId)
+                    .get();
+                
+                if (snapshot.empty) {
+                    list.innerHTML = '<p style="text-align:center; color:#6f7d8c; padding:2rem;">Нет комментариев</p>';
+                    return;
+                }
+                
+                const comments = [];
+                snapshot.forEach(doc => {
+                    comments.push({
+                        id: doc.id,
+                        ...doc.data()
+                    });
+                });
+                
+                comments.sort((a, b) => {
+                    const timeA = a.timestamp ? a.timestamp.seconds : 0;
+                    const timeB = b.timestamp ? b.timestamp.seconds : 0;
+                    return timeA - timeB;
+                });
+                
+                let html = '';
+                for (let comment of comments) {
+                    const userDoc = await db.collection('users').doc(comment.userId).get();
+                    const user = userDoc.data();
+                    
+                    if (!user) continue;
+                    
+                    let avatarHtml = user.avatar 
+                        ? `<img src="${user.avatar}" alt="avatar">`
+                        : `<span>${user.fullName ? user.fullName.charAt(0).toUpperCase() : 'А'}</span>`;
+                    
+                    let timeText = 'недавно';
+                    if (comment.timestamp) {
+                        try {
+                            const date = new Date(comment.timestamp.seconds * 1000);
+                            timeText = date.toLocaleString('ru-RU', {
+                                day: 'numeric',
+                                month: 'long',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                            });
+                        } catch (e) {}
+                    }
+                    
+                    let imageHtml = '';
+                    if (comment.image) {
+                        imageHtml = `<div class="comment-image"><img src="${comment.image}" alt="comment image"></div>`;
+                    }
+                    
+                    html += `
+                        <div class="comment-item" onclick="showProfileById('${comment.userId}')">
+                            <div class="comment-avatar">
+                                ${avatarHtml}
+                            </div>
+                            <div class="comment-content">
+                                <div class="comment-author" onclick="showProfileById('${comment.userId}')">${user.fullName || user.firstName}</div>
+                                ${comment.text ? `<div class="comment-text">${escapeHtml(comment.text)}</div>` : ''}
+                                ${imageHtml}
+                                <div class="comment-time">${timeText}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                list.innerHTML = html;
+                
+            } catch (error) {
+                console.error('Ошибка загрузки комментариев:', error);
+                list.innerHTML = '<p style="color: #a64242;">Ошибка загрузки</p>';
+            }
+        }
+
+        async function sendComment() {
+            const text = document.getElementById('comment-text').value.trim();
+            
+            if (!text && !selectedCommentImage) {
+                alert('Введите текст комментария или добавьте фото');
+                return;
+            }
+            
+            if (!currentPostId) return;
+            
+            try {
+                const commentData = {
+                    postId: currentPostId,
+                    userId: currentUser.uid,
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                };
+                
+                if (text) commentData.text = text;
+                if (selectedCommentImage) commentData.image = selectedCommentImage;
+                
+                await db.collection('comments').add(commentData);
+                
+                document.getElementById('comment-text').value = '';
+                document.getElementById('comment-image-preview').innerHTML = '';
+                selectedCommentImage = null;
+                
+                await loadComments(currentPostId);
+                
+                const postDoc = await db.collection('posts').doc(currentPostId).get();
+                if (postDoc.exists) {
+                    const post = postDoc.data();
+                    if (post.userId && post.userId !== currentUser.uid) {
+                        let notificationText = 'Оставил комментарий';
+                        if (selectedCommentImage) {
+                            notificationText = 'Добавил фото в комментарии';
+                        }
+                        
+                        await db.collection('notifications').doc(post.userId).collection('user_notifications').add({
+                            type: 'comment',
+                            fromUserId: currentUser.uid,
+                            fromUserName: currentUser.fullName || currentUser.firstName,
+                            text: notificationText,
+                            read: false,
+                            timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                        });
+                    }
+                }
+                
+            } catch (error) {
+                console.error('Ошибка отправки комментария:', error);
+                alert('Ошибка при отправке комментария');
+            }
+        }
+
+        window.sendComment = sendComment;
+
+        // ========== ПОСТЫ ==========
+        
+        async function loadGeneralPosts() {
+            const postsList = document.getElementById('posts-list');
+            postsList.innerHTML = '<div class="loading-indicator">Загрузка постов</div>';
+            
+            try {
+                const snapshot = await db.collection('posts')
+                    .orderBy('timestamp', 'desc')
+                    .limit(20)
+                    .get();
+                
+                if (snapshot.empty) {
+                    postsList.innerHTML = 'Нет постов';
+                    return;
+                }
+                
+                let html = '';
+                for (let doc of snapshot.docs) {
+                    const post = doc.data();
+                    const postId = doc.id;
+                    
+                    const author = await db.collection('users').doc(post.userId).get();
+                    const authorData = author.data();
+                    
+                    let dateText = 'недавно';
+                    if (post.timestamp) {
+                        try {
+                            const date = new Date(post.timestamp.seconds * 1000);
+                            dateText = date.toLocaleString('ru-RU', {
+                                day: 'numeric', month: 'long'
+                            });
+                        } catch (e) {}
+                    }
+                    
+                    const likes = post.likes || [];
+                    const userLiked = likes.includes(currentUser.uid);
+                    
+                    const commentsSnapshot = await db.collection('comments')
+                        .where('postId', '==', postId)
+                        .get();
+                    const commentsCount = commentsSnapshot.size;
+                    
+                    let authorAvatarHtml = authorData?.avatar 
+                        ? `<img src="${authorData.avatar}" alt="avatar">`
+                        : `<span>${authorData?.fullName ? authorData.fullName.charAt(0).toUpperCase() : 'А'}</span>`;
+                    
+                    let imageHtml = '';
+                    if (post.image) {
+                        imageHtml = `<div class="post-image"><img src="${post.image}" alt="post image"></div>`;
+                    }
+                    
+                    html += `
+                        <div class="post-item">
+                            <div class="post-avatar" onclick="showProfileById('${post.userId}')">
+                                ${authorAvatarHtml}
+                            </div>
+                            <div style="flex:1;">
+                                <span class="post-author" onclick="showProfileById('${post.userId}')">${authorData?.fullName || authorData?.firstName || 'Пользователь'}</span>
+                                <span class="post-date">${dateText}</span>
+                                ${post.text ? `<div class="post-text">${escapeHtml(post.text)}</div>` : ''}
+                                ${imageHtml}
+                                <div class="post-actions">
+                                    <button class="like-btn ${userLiked ? 'liked' : ''}" onclick="toggleLike('${postId}')">
+                                        ❤️ ${likes.length}
+                                    </button>
+                                    <button class="comment-btn" onclick="openComments('${postId}')">
+                                        💬 ${commentsCount}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                postsList.innerHTML = html;
+            } catch (error) {
+                console.error('Ошибка загрузки постов:', error);
+                postsList.innerHTML = 'Ошибка загрузки';
+            }
+        }
+
+        document.getElementById('new-post').addEventListener('input', function() {
+            const len = this.value.length;
+            document.getElementById('post-counter').textContent = len + '/240';
+        });
+
+        document.getElementById('publish-post').addEventListener('click', async () => {
+            const text = document.getElementById('new-post').value.trim();
+            
+            if (!text && !selectedPostImage) {
+                alert('Введите текст или добавьте фото');
+                return;
+            }
+            
+            try {
+                const postData = {
+                    userId: currentUser.uid,
+                    userName: currentUser.fullName || currentUser.firstName,
+                    userHandle: currentUser.handle,
+                    userAvatar: currentUser.avatar || null,
+                    likes: [],
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                };
+                
+                if (text) postData.text = text;
+                if (selectedPostImage) postData.image = selectedPostImage;
+                
+                await db.collection('posts').add(postData);
+                
+                document.getElementById('new-post').value = '';
+                document.getElementById('post-image-preview').innerHTML = '';
+                document.getElementById('post-counter').textContent = '0/240';
+                selectedPostImage = null;
+                
+                loadGeneralPosts();
+                showMyProfile();
+                
+            } catch (error) {
+                alert('Ошибка при публикации: ' + error.message);
+            }
+        });
+
+        // ========== ДРУЗЬЯ ==========
+        
+        async function loadFriendsTab(tab) {
+            const content = document.getElementById('friends-content');
+            content.innerHTML = '<div class="loading-indicator">Загрузка</div>';
+            
+            try {
+                if (tab === 'my') {
+                    const friendsList = [];
+                    for (let friendId of myFriends) {
+                        const friendDoc = await db.collection('users').doc(friendId).get();
+                        if (friendDoc.exists) {
+                            friendsList.push(friendDoc.data());
+                        }
+                    }
+                    
+                    if (friendsList.length === 0) {
+                        content.innerHTML = '<p>У вас пока нет друзей</p>';
+                        return;
+                    }
+                    
+                    let html = '';
+                    friendsList.forEach(friend => {
+                        let friendAvatarHtml = friend.avatar 
+                            ? `<img src="${friend.avatar}" alt="avatar">`
+                            : `<span>${friend.fullName ? friend.fullName.charAt(0).toUpperCase() : 'А'}</span>`;
+                        
+                        html += `
+                            <div class="friend-card" onclick="showProfileById('${friend.uid}')">
+                                <div class="friend-card-avatar">
+                                    ${friendAvatarHtml}
+                                </div>
+                                <div class="friend-card-info">
+                                    <div class="friend-card-name">${friend.fullName || friend.firstName}</div>
+                                    <div class="friend-card-handle">@${friend.handle}</div>
+                                </div>
+                                <div class="friend-card-actions">
+                                    <button onclick="event.stopPropagation(); openChat('${friend.uid}')">Чат</button>
+                                    <button class="danger" onclick="event.stopPropagation(); removeFriend('${friend.uid}')">✕</button>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    content.innerHTML = html;
+                    
+                } else if (tab === 'incoming') {
+                    const requests = currentUser.friendRequests || [];
+                    if (requests.length === 0) {
+                        content.innerHTML = '<p>Нет входящих заявок</p>';
+                        return;
+                    }
+                    
+                    let html = '';
+                    for (let userId of requests) {
+                        const userDoc = await db.collection('users').doc(userId).get();
+                        if (userDoc.exists) {
+                            const user = userDoc.data();
+                            
+                            let userAvatarHtml = user.avatar 
+                                ? `<img src="${user.avatar}" alt="avatar">`
+                                : `<span>${user.fullName ? user.fullName.charAt(0).toUpperCase() : 'А'}</span>`;
+                            
+                            html += `
+                                <div class="friend-card">
+                                    <div class="friend-card-avatar">
+                                        ${userAvatarHtml}
+                                    </div>
+                                    <div class="friend-card-info">
+                                        <div class="friend-card-name">${user.fullName || user.firstName}</div>
+                                        <div class="friend-card-handle">@${user.handle}</div>
+                                    </div>
+                                    <div class="friend-card-actions">
+                                        <button class="success" onclick="acceptFriendRequest('${user.uid}')">Принять</button>
+                                        <button class="danger" onclick="rejectFriendRequest('${user.uid}')">Отклонить</button>
+                                    </div>
+                                </div>
+                            `;
+                        }
+                    }
+                    content.innerHTML = html;
+                    
+                } else if (tab === 'outgoing') {
+                    const requests = currentUser.outgoingRequests || [];
+                    if (requests.length === 0) {
+                        content.innerHTML = '<p>Нет исходящих заявок</p>';
+                        return;
+                    }
+                    
+                    let html = '';
+                    for (let userId of requests) {
+                        const userDoc = await db.collection('users').doc(userId).get();
+                        if (userDoc.exists) {
+                            const user = userDoc.data();
+                            
+                            let userAvatarHtml = user.avatar 
+                                ? `<img src="${user.avatar}" alt="avatar">`
+                                : `<span>${user.fullName ? user.fullName.charAt(0).toUpperCase() : 'А'}</span>`;
+                            
+                            html += `
+                                <div class="friend-card">
+                                    <div class="friend-card-avatar">
+                                        ${userAvatarHtml}
+                                    </div>
+                                    <div class="friend-card-info">
+                                        <div class="friend-card-name">${user.fullName || user.firstName}</div>
+                                        <div class="friend-card-handle">@${user.handle}</div>
+                                    </div>
+                                    <div class="friend-card-actions">
+                                        <button class="danger" onclick="cancelFriendRequest('${user.uid}')">Отменить</button>
+                                    </div>
+                                </div>
+                            `;
+                        }
+                    }
+                    content.innerHTML = html;
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+                content.innerHTML = 'Ошибка загрузки';
+            }
+        }
+
+        window.loadFriendsTab = loadFriendsTab;
+
+        // ========== ОБЩИЕ ФУНКЦИИ ==========
+        
+        function updateAllAvatars() {
+            const miniAvatar = document.getElementById('mini-avatar');
+            const postAvatar = document.getElementById('post-avatar');
+            
+            if (currentUser.avatar) {
+                miniAvatar.innerHTML = `<img src="${currentUser.avatar}" alt="avatar">`;
+                postAvatar.innerHTML = `<img src="${currentUser.avatar}" alt="avatar">`;
+            } else {
+                miniAvatar.innerHTML = `<span>${currentUser.fullName ? currentUser.fullName.charAt(0).toUpperCase() : 'А'}</span>`;
+                postAvatar.innerHTML = `<span>${currentUser.fullName ? currentUser.fullName.charAt(0).toUpperCase() : 'А'}</span>`;
+            }
+            
+            document.getElementById('mini-name').textContent = currentUser.fullName || currentUser.firstName;
+            document.getElementById('mini-handle').textContent = '@' + currentUser.handle;
+        }
+
+        // Переключение разделов
+        document.querySelectorAll('.menu-item').forEach(item => {
+            item.addEventListener('click', function() {
+                document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
+                this.classList.add('active');
+                
+                const section = this.dataset.section;
+                document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+                document.getElementById(section + '-section').classList.add('active');
+                
+                if (section === 'friends') loadFriendsTab('my');
+                if (section === 'posts') loadGeneralPosts();
+                if (section === 'chats') loadPrivateChats();
+                if (section === 'groups') loadGroups();
+                if (section === 'profile') showMyProfile();
+            });
+        });
+
+        function showError(id, msg) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.style.display = 'block';
+                el.textContent = msg;
+                setTimeout(() => el.style.display = 'none', 3000);
+            }
+        }
+        
+        function showSuccess(id, msg) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.style.display = 'block';
+                el.textContent = msg;
+                setTimeout(() => el.style.display = 'none', 3000);
+            }
+        }
+        
+        function escapeHtml(unsafe) {
+            if (!unsafe) return '';
+            return unsafe
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+</body>
+</html>
